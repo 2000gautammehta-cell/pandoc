@@ -80,6 +80,27 @@ tests = [ testGroup "inlines"
               map (findAttr (wmlName "tooltip"))
                   (findElements (wmlName "hyperlink") doc)
                 @?= [Just "Annual report", Just "Jump to Methods", Nothing]
+          , testCase "encoded fragments match their bookmarks (#12224)" $ do
+              let cases = [ ("plain", ["plain", "pla%69n"])
+                          , ("한글", ["한글", "%ED%95%9C%EA%B8%80"])
+                          , ("a+b", ["a+b", "a%2Bb"])
+                          , ("%20", ["%2520"])
+                          , ("%FF", ["%FF"])
+                          ]
+              doc <- documentXml def $ Pandoc mempty $
+                concatMap (\(ident, fragments) ->
+                  [ Para [ Link ("", [], []) [Str "link"] ("#" <> fragment, "")
+                         | fragment <- fragments
+                         ]
+                  , Header 1 (ident, [], []) [Str ident]
+                  ]) cases
+              let anchors = map (findAttr (wmlName "anchor"))
+                              (findElements (wmlName "hyperlink") doc)
+                  bookmarks = map (findAttr (wmlName "name"))
+                                (findElements (wmlName "bookmarkStart") doc)
+              length bookmarks @?= length cases
+              assertBool "each bookmark has a name" (all (/= Nothing) bookmarks)
+              anchors @?= concat (zipWith replicate (map (length . snd) cases) bookmarks)
           , docxTest
             "inline image"
             def{ writerExtensions =

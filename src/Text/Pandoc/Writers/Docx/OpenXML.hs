@@ -37,6 +37,8 @@ import Control.Monad.Reader ( asks, MonadReader(local) )
 import qualified Data.Set as Set
 import qualified Data.Text as T
 import Data.Text (Text)
+import Data.Text.Encoding (decodeUtf8', encodeUtf8)
+import Network.HTTP.Types.URI (urlDecode)
 import Skylighting
 import Text.DocLayout (hcat, vcat, literal, render)
 import Text.Pandoc.Class (PandocMonad, report, getMediaBag)
@@ -1120,7 +1122,8 @@ inlineToOpenXML' opts (Link _ txt (T.uncons -> Just ('#', xs),title)) = do
   contents <- withTextPropM (rStyleM "Hyperlink") $ inlinesToOpenXML opts txt
   return
     [ Elem $ mknode "w:hyperlink"
-        (("w:anchor", toBookmarkName xs) : tooltipAttr title) contents ]
+        (("w:anchor", toBookmarkName (decodeFragment xs)) : tooltipAttr title)
+        contents ]
 -- external link:
 inlineToOpenXML' opts (Link _ txt (src,title)) = do
   contents <- withTextPropM (rStyleM "Hyperlink") $ inlinesToOpenXML opts txt
@@ -1332,6 +1335,12 @@ wrapBookmark ident contents = do
                        ,("w:name", toBookmarkName ident)] ()
       bookmarkEnd = mknode "w:bookmarkEnd" [("w:id", id')] ()
   return $ Elem bookmarkStart : contents ++ [Elem bookmarkEnd]
+
+-- Decode the URI fragment as UTF-8, but do not interpret '+' as a
+-- space. Leave the fragment unchanged if the decoded bytes are not UTF-8.
+decodeFragment :: Text -> Text
+decodeFragment s =
+  either (const s) id (decodeUtf8' (urlDecode False (encodeUtf8 s)))
 
 -- Word imposes a 40 character limit on bookmark names and requires
 -- that they begin with a letter or @_@ and contain only letters,
