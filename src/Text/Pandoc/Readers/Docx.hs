@@ -374,14 +374,23 @@ extentToAttr _ = nullAttr
 -- Text held back from a paragraph whose mark is a tracked change
 -- (docxPrevPara) must therefore neither flow into the note from the
 -- body, nor out of the note into the referencing paragraph.
+-- A note is also separate from the surrounding list: its numbering
+-- and indentation must not change the open list in the main body.
 notePartsToBlocks :: PandocMonad m => [BodyPart] -> DocxContext m Blocks
 notePartsToBlocks bps = do
   outerPrevPara <- gets docxPrevPara
-  modify $ \s -> s { docxPrevPara = mempty }
+  outerListState <- gets docxListState
+  outerOpenListLevels <- gets docxOpenListLevels
+  modify $ \s -> s { docxPrevPara = mempty
+                   , docxListState = M.empty
+                   , docxOpenListLevels = [] }
   blks <- smushBlocks <$> mapM bodyPartToBlocks bps
   leftover <- gets docxPrevPara
-  modify $ \s -> s { docxPrevPara = outerPrevPara }
-  return $ if null leftover then blks else blks <> para leftover
+  modify $ \s -> s { docxPrevPara = outerPrevPara
+                   , docxListState = outerListState
+                   , docxOpenListLevels = outerOpenListLevels }
+  let complete = if null leftover then blks else blks <> para leftover
+  return $ fromList $ blocksToBullets $ toList complete
 
 blocksToInlinesWarn :: PandocMonad m => T.Text -> Blocks -> DocxContext m Inlines
 blocksToInlinesWarn cmtId blks = do

@@ -1,0 +1,18 @@
+[ Para [ Str "Body" , Space , Str "list:" ]
+, OrderedList
+    ( 4 , Decimal , Period )
+    [ [ Plain [ Str "Body" , Space , Str "alpha" ] ]
+    , [ Plain [ Str "Body" , Space , Str "bravo" ] ]
+    ]
+, Para
+    [ Str "Reference."
+    , Note
+        [ Para [ Str "Note" , Space , Str "list." ]
+        , OrderedList
+            ( 4 , Decimal , Period )
+            [ [ Plain [ Str "Note" , Space , Str "alpha" ] ]
+            , [ Plain [ Str "Note" , Space , Str "bravo" ] ]
+            ]
+        ]
+    ]
+]

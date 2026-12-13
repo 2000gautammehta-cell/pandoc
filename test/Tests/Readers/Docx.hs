@@ -338,6 +338,10 @@ tests = [ testGroup "document"
             "docx/notes.docx"
             "docx/notes.native"
           , testCompare
+            "numbered list in a footnote"
+            "docx/numbered_list_in_footnote.docx"
+            "docx/numbered_list_in_footnote.native"
+          , testCompare
             "links in footnotes and endnotes"
             "docx/link_in_notes.docx"
             "docx/link_in_notes.native"
